@@ -68,6 +68,8 @@ final class CameraCoreTests: XCTestCase {
         try await client.call("stopMovieRec")
 
         let url = try await client.startLiveview(apis: apis, size: "M")
+        XCTAssertEqual(url.port, 60152)
+        #if !canImport(FoundationNetworking) // URLSession.bytes does not exist on Linux
         let parser = LiveviewParser()
         var images = 0
         var chunk = Data()
@@ -81,6 +83,7 @@ final class CameraCoreTests: XCTestCase {
             if images >= 10 { break }
         }
         XCTAssertGreaterThanOrEqual(images, 10)
+        #endif
         await client.close()
     }
 }
