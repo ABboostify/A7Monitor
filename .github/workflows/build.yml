@@ -2,10 +2,13 @@ name: Build iPhone app
 on:
   push:
   workflow_dispatch:
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  build:
-    runs-on: macos-latest
-    timeout-minutes: 30
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Protocol tests against the simulated camera
@@ -13,11 +16,18 @@ jobs:
           node tools/mock-camera.mjs 127.0.0.1 &
           sleep 2
           MOCK_HOST=127.0.0.1 swift test
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          command -v xcodegen || HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
+          xcodegen generate
       - name: Build unsigned IPA
         run: |
           set -euo pipefail
-          brew install xcodegen
-          xcodegen generate
           xcodebuild build -project A7Monitor.xcodeproj -scheme A7Monitor \
             -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build \
